@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Empresa</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f8f9fc;
+    --card: #ffffff;
+    --card2: #f1f3f8;
+    --accent: #ff2d9b;
+    --accent2: #ff5fbf;
+    --green: #10b981;
+    --red: #ef4444;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(255,45,155,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -200px; right: -200px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(255,95,191,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .quiz-wrap {
+    width: 100%;
+    max-width: 680px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── HEADER ── */
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  .top-bar h1 {
+    font-family: 'Sora', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+  .score-pill {
+    display: flex;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .score-pill span {
+    padding: 4px 12px;
+    border-radius: 100px;
+  }
+  .pill-ok { background: rgba(16,185,129,.12); color: var(--green); }
+  .pill-err { background: rgba(239,68,68,.12); color: var(--red); }
+
+  /* ── PROGRESS ── */
+  .progress-track {
+    background: var(--border);
+    border-radius: 100px;
+    height: 5px;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 100px;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    transition: width .4s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    box-shadow: 0 4px 24px rgba(0,0,0,.08);
+  }
+
+  .q-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .q-badge {
+    background: linear-gradient(135deg, var(--accent), #e6007e);
+    color: #fff;
+    font-family: 'Sora', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    padding: 5px 13px;
+    border-radius: 100px;
+  }
+  .q-of { color: var(--muted); font-size: 13px; }
+
+  .q-text {
+    font-family: 'Sora', sans-serif;
+    font-size: 16.5px;
+    font-weight: 600;
+    line-height: 1.55;
+    color: var(--text);
+    margin-bottom: 24px;
+  }
+
+  /* ── OPTIONS ── */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+
+  .opt {
+    background: var(--card2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    text-align: left;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14.5px;
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color .18s, background .18s, transform .12s;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .opt:hover:not(:disabled) {
+    border-color: var(--accent2);
+    background: rgba(255,45,155,.06);
+    transform: translateX(4px);
+  }
+  .opt-letter {
+    background: var(--border);
+    color: var(--muted);
+    font-family: 'Sora', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 26px; height: 26px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: background .18s, color .18s;
+  }
+  .opt-text { line-height: 1.45; padding-top: 3px; }
+
+  .opt.selected {
+    border-color: var(--accent);
+    background: rgba(255,45,155,.1);
+  }
+  .opt.selected .opt-letter {
+    background: var(--accent);
+    color: #fff;
+  }
+  .opt.correct {
+    border-color: var(--green) !important;
+    background: rgba(34,211,160,.1) !important;
+  }
+  .opt.correct .opt-letter { background: var(--green); color: #fff; }
+  .opt.wrong {
+    border-color: var(--red) !important;
+    background: rgba(248,113,113,.1) !important;
+  }
+  .opt.wrong .opt-letter { background: var(--red); color: #fff; }
+  .opt:disabled { cursor: default; transform: none !important; }
+
+  /* ── FEEDBACK ── */
+  .feedback {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    display: none;
+    line-height: 1.4;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { background: rgba(34,211,160,.1); color: var(--green); border: 1px solid rgba(34,211,160,.3); }
+  .feedback.ko { background: rgba(248,113,113,.1); color: var(--red); border: 1px solid rgba(248,113,113,.3); }
+
+  /* ── BUTTONS ── */
+  .btn-row { display: flex; gap: 12px; margin-top: 24px; }
+  .btn {
+    flex: 1;
+    padding: 14px 20px;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Sora', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity .2s, transform .15s;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-check {
+    background: linear-gradient(135deg, var(--accent), #e6007e);
+    color: #fff;
+  }
+  .btn-check:disabled { opacity: .35; cursor: default; }
+  .btn-prev {
+    background: var(--card2);
+    border: 1.5px solid var(--border);
+    color: var(--text);
+    display: none;
+  }
+  .btn-prev:hover { border-color: var(--accent); }
+  .btn-back-menu {
+    margin-top: 18px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color .2s;
+  }
+  .btn-back-menu:hover { color: var(--accent); }
+  .btn-next {
+    background: linear-gradient(135deg, var(--green), #059669);
+    color: #fff;
+    display: none;
+  }
+
+  /* ── RESULT ── */
+  #result-screen {
+    display: none;
+    text-align: center;
+  }
+  .result-emoji { font-size: 64px; margin-bottom: 16px; }
+  .result-title {
+    font-family: 'Sora', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .result-sub { color: var(--muted); font-size: 15px; margin-bottom: 28px; }
+  .big-score {
+    font-family: 'Sora', sans-serif;
+    font-size: 80px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent2), var(--green));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    margin-bottom: 28px;
+  }
+  .stats-row {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    margin-bottom: 28px;
+  }
+  .stat-box {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 28px;
+  }
+  .stat-box .num { font-family: 'Sora', sans-serif; font-size: 32px; font-weight: 800; }
+  .stat-box .lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .stat-ok .num { color: var(--green); }
+  .stat-ko .num { color: var(--red); }
+
+  .btn-restart {
+    background: linear-gradient(135deg, var(--accent), #e6007e);
+    color: #fff;
+    padding: 15px 36px;
+    border-radius: 12px;
+    border: none;
+    font-family: 'Sora', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity .2s;
+  }
+  .btn-restart:hover { opacity: .85; }
+
+  /* ── SHUFFLE ── */
+  .shuffle-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+  .shuffle-bar label { font-size: 13px; color: var(--muted); cursor: pointer; user-select: none; }
+  .toggle {
+    position: relative;
+    width: 38px; height: 22px;
+    cursor: pointer;
+  }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0;
+    background: var(--border);
+    border-radius: 100px;
+    transition: background .2s;
+  }
+  .slider::before {
+    content: '';
+    position: absolute;
+    width: 16px; height: 16px;
+    left: 3px; top: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform .2s;
+  }
+  .toggle input:checked + .slider { background: var(--accent); }
+  .toggle input:checked + .slider::before { transform: translateX(16px); }
+
+  /* ── MODE SELECTOR ── */
+  .mode-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .mode-btn {
+    flex: 1;
+    padding: 12px 16px;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    background: var(--card);
+    font-family: 'Sora', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .2s;
+    text-align: center;
+  }
+  .mode-btn:hover {
+    border-color: var(--accent2);
+    color: var(--text);
+  }
+  .mode-btn.active {
+    border-color: var(--accent);
+    background: rgba(255,45,155,.08);
+    color: var(--accent);
+  }
+  .btn-submit-exam {
+    background: linear-gradient(135deg, var(--accent), #e6007e);
+    color: #fff;
+    display: none;
+  }
+
+  /* ── WELCOME SCREEN ── */
+  #welcome-screen .card {
+    text-align: center;
+  }
+  .welcome-title {
+    font-family: 'Sora', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .welcome-sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 28px;
+  }
+  .select-label {
+    font-family: 'Sora', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    text-align: left;
+  }
+  .test-select-bar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .test-btn {
+    flex: 1;
+    padding: 18px 16px;
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    background: var(--card2);
+    font-family: 'Sora', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    transition: all .2s;
+    text-align: center;
+  }
+  .test-btn:hover {
+    border-color: var(--accent2);
+  }
+  .test-btn.active {
+    border-color: var(--accent);
+    background: rgba(255,45,155,.08);
+    color: var(--accent);
+  }
+  .test-btn .test-btn-count {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .btn-start {
+    background: linear-gradient(135deg, var(--accent), #e6007e);
+    color: #fff;
+    padding: 15px 36px;
+    border-radius: 12px;
+    border: none;
+    font-family: 'Sora', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity .2s;
+    margin-top: 8px;
+  }
+  .btn-start:hover { opacity: .85; }
+  .btn-start:disabled { opacity: .35; cursor: default; }
+
+  /* ── PASSWORD SCREEN ── */
+  #password-screen .card {
+    text-align: center;
+  }
+  .lock-emoji {
+    font-size: 64px;
+    margin-bottom: 16px;
+  }
+  .lock-title {
+    font-family: 'Sora', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .lock-sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 24px;
+    line-height: 1.5;
+  }
+  .lock-input {
+    width: 100%;
+    padding: 14px 18px;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    background: var(--card2);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    color: var(--text);
+    outline: none;
+    transition: border-color .2s;
+    text-align: center;
+  }
+  .lock-input:focus {
+    border-color: var(--accent);
+  }
+  .lock-input.shake {
+    animation: shake .4s ease;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-6px); }
+    80% { transform: translateX(6px); }
+  }
+  .lock-error {
+    color: var(--red);
+    font-size: 13px;
+    margin-top: 10px;
+    min-height: 20px;
+  }
+  .lock-hint {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 16px;
+    font-style: italic;
+  }
+  .btn-unlock {
+    background: linear-gradient(135deg, var(--accent), #e6007e);
+    color: #fff;
+    padding: 14px 32px;
+    border-radius: 12px;
+    border: none;
+    font-family: 'Sora', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity .2s;
+    margin-top: 18px;
+  }
+  .btn-unlock:hover { opacity: .85; }
+
+  @media (max-width: 480px) {
+    .card { padding: 22px 18px; }
+    .q-text { font-size: 15px; }
+    .opt { font-size: 13.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="quiz-wrap">
+
+  <div class="top-bar">
+    <h1>📚 Quiz Empresa</h1>
+    <div class="score-pill" id="score-pill" style="display:none">
+      <span class="pill-ok" id="ok-count">✓ 0</span>
+      <span class="pill-err" id="err-count">✗ 0</span>
+    </div>
+  </div>
+
+  <div class="progress-track" id="progress-track" style="display:none">
+    <div class="progress-fill" id="prog" style="width:0%"></div>
+  </div>
+
+  <!-- PASSWORD SCREEN -->
+  <div id="password-screen">
+    <div class="card">
+      <div class="lock-emoji">🔐</div>
+      <div class="lock-title">¡Alto ahí! 🛑</div>
+      <div class="lock-sub">Este quiz está protegido con la contraseña más segura del universo.<br>Solo las personas dignas podrán acceder... 👑</div>
+      <input class="lock-input" id="lock-input" type="text" placeholder="Escribe la palabra mágica..." autocomplete="off" onkeydown="if(event.key==='Enter')unlock()">
+      <div class="lock-error" id="lock-error"></div>
+      <button class="btn-unlock" onclick="unlock()">🚪 Déjame pasar</button>
+      <div class="lock-hint">Pista: di la verdad absoluta sobre Alba 💅✨</div>
+    </div>
+  </div>
+
+  <!-- WELCOME / SELECTION SCREEN -->
+  <div id="welcome-screen" style="display:none">
+    <div class="card">
+      <div class="welcome-title">Bienvenido al Quiz</div>
+      <div class="welcome-sub">Selecciona un test y un modo para comenzar</div>
+
+      <div class="select-label">1. Elige el test</div>
+      <div class="test-select-bar">
+        <button class="test-btn" id="test-btn-1" onclick="selectTest(1)">
+          📋 Test 1
+          <span class="test-btn-count" id="test1-count"></span>
+        </button>
+        <button class="test-btn" id="test-btn-2" onclick="selectTest(2)">
+          📋 Test 2
+          <span class="test-btn-count" id="test2-count"></span>
+        </button>
+      </div>
+
+      <div class="select-label">2. Elige el modo</div>
+      <div class="mode-bar">
+        <button class="mode-btn" id="mode-study" onclick="selectMode('study')">📖 Modo Estudio</button>
+        <button class="mode-btn" id="mode-exam" onclick="selectMode('exam')">📝 Modo Examen</button>
+      </div>
+
+      <div class="shuffle-bar" style="margin-top: 20px; margin-bottom: 20px;">
+        <label class="toggle">
+          <input type="checkbox" id="shuffle-toggle">
+          <span class="slider"></span>
+        </label>
+        <label for="shuffle-toggle">Aleatorizar preguntas</label>
+      </div>
+
+      <button class="btn-start" id="btn-start" onclick="startQuiz()" disabled>Comenzar →</button>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quiz-screen" style="display:none">
+    <div class="card">
+      <div class="q-meta">
+        <span class="q-badge" id="q-badge">P 1</span>
+        <span class="q-of" id="q-of">de 45</span>
+      </div>
+      <p class="q-text" id="q-text"></p>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="btn-row">
+        <button class="btn btn-prev" id="btn-prev" onclick="prevQ()">← Anterior</button>
+        <button class="btn btn-check" id="btn-check" onclick="checkAnswer()" disabled>Comprobar</button>
+        <button class="btn btn-next" id="btn-next" onclick="nextQ()">Siguiente →</button>
+        <button class="btn btn-submit-exam" id="btn-submit" onclick="submitExam()">Finalizar Examen</button>
+      </div>
+      <button class="btn-back-menu" onclick="restart()">🏠 Volver al menú</button>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result-screen" style="display:none">
+    <div class="card">
+      <div class="result-emoji" id="res-emoji">🎉</div>
+      <div class="result-title">¡Quiz completado!</div>
+      <div class="result-sub" id="res-sub"></div>
+      <div class="big-score" id="res-pct"></div>
+      <div class="stats-row">
+        <div class="stat-box stat-ok"><div class="num" id="res-ok">0</div><div class="lbl">Correctas</div></div>
+        <div class="stat-box stat-ko"><div class="num" id="res-ko">0</div><div class="lbl">Incorrectas</div></div>
+        <div class="stat-box"><div class="num" id="res-total" style="color:var(--accent2)">32</div><div class="lbl">Total</div></div>
+      </div>
+      <button class="btn-restart" onclick="restart()">🔄 Volver a empezar</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const ALL_QUESTIONS = [
+  {
+    q: "1.- Para fijar el precio, ¿qué factor es el menos determinante?",
+    opts: ["Los costes","La competencia","La publicidad","El ciclo de vida del producto"],
+    ans: 2
+  },
+  {
+    q: "2.- Entre las actividades fundamentales del Marketing Estratégico está:",
+    opts: ["Las campañas promocionales","Los servicios incluidos en el producto","El diseño del producto","El estudio previo del mercado"],
+    ans: 3
+  },
+  {
+    q: "3.- Los elementos del Marketing Mix son:",
+    opts: ["Producto, precio, ventas, distribución","Producto, precio, distribución y promoción","Producción, precio, distribución y comunicación","Precio, distribución, comercialización y promoción"],
+    ans: 1
+  },
+  {
+    q: "4.- La matriz de posicionamiento es una herramienta del marketing estratégico que permite:",
+    opts: ["Seleccionar el mercado objetivo","Determinar las estrategias comerciales a corto plazo","Diseñar las estrategias comerciales","Saber en qué situación se encuentra nuestra empresa respecto a la competencia en la mente de los consumidores con respecto a las variables de precio y calidad"],
+    ans: 3
+  },
+  {
+    q: "5.- Está vinculado a la visión a largo plazo de la empresa, a su planificación comercial, objetivos y estrategias. Parte del análisis de la situación de la empresa y del mercado, para identificar mercados en los que actuar, definir los objetivos comerciales y las estrategias para aprovechar las oportunidades detectadas, así como los puntos fuertes de la organización.",
+    opts: ["Marketing operativo","Marketing estratégico","Marketing relacional","Warketing"],
+    ans: 1
+  },
+  {
+    q: "6.- Disciplina de gran potencialidad que aporta información para la toma de decisiones de negocio apoyadas en la variable especial/localización:",
+    opts: ["Geomarketing","Warketing","Marketing relacional","Marketing operativo"],
+    ans: 0
+  },
+  {
+    q: "7.- ¿En qué fase del ciclo de vida del producto está actualmente la Coca-Cola?",
+    opts: ["Introducción","Crecimiento","Madurez","Declive"],
+    ans: 2
+  },
+  {
+    q: "8.- La estrategia adecuada para un producto en fase de madurez se identifica con el siguiente producto de la matriz BCG:",
+    opts: ["Producto incógnita","Producto estrella","Producto vaca lechera","Producto perro"],
+    ans: 2
+  },
+  {
+    q: "9.- La estrategia de precio desnatado:",
+    opts: ["Motiva a los clientes a entrar en el establecimiento y una vez dentro ya compran otros productos","Permite a los clientes asociar el producto a una calidad","Discrimina precios para colectivos distintos","Permite sacar al mercado las tecnologías más caras en su inicio para luego ir rebajando su precio"],
+    ans: 3
+  },
+  {
+    q: "10.- La estrategia de precio gancho:",
+    opts: ["Motiva a los clientes a entrar en el establecimiento y una vez dentro ya compran otros productos","Permite a los clientes asociar el producto a una calidad","Discrimina precios para colectivos distintos","Permite sacar al mercado las tecnologías más caras en su inicio para luego ir rebajando su precio"],
+    ans: 0
+  },
+  {
+    q: "11.- La fidelización es una estrategia de:",
+    opts: ["Producto","Precio","Distribución","Promoción"],
+    ans: 0
+  },
+  {
+    q: "12.- El posicionamiento SEO y SEM son estrategias de:",
+    opts: ["Publicidad","Promoción de ventas","Fidelización","Venta directa"],
+    ans: 0
+  },
+  {
+    q: "13.- El Merchandising tiene por objeto:",
+    opts: ["Destacar el producto en el punto de venta","Mejorar la opinión pública","Fidelización","Elección del medio según el cliente"],
+    ans: 0
+  },
+  {
+    q: "14.- La marca blanca es:",
+    opts: ["La marca principal con que cuenta la empresa en su producto estrella","La marca que tiene los segundos productos de la empresa","Cuando la empresa utiliza la misma marca para todos sus productos","La marca propia que utilizan las grandes cadenas de distribución de algunos productos elaborados por otros fabricantes"],
+    ans: 3
+  },
+  {
+    q: "15.- Un producto formal será aquel que:",
+    opts: ["Cubre la necesidad básica del consumidor","Contiene ventajas adicionales: Servicio posventa, garantía, financiación","Se diferencia por sus características, atributos y marca","Todas las respuestas son correctas"],
+    ans: 2
+  },
+  {
+    q: "16.- Si consideras la marca de ropa vaquera LEVI'S, ¿qué tipo de distribución realiza?",
+    opts: ["Intensiva","Selectiva","Exclusiva","Ninguna respuesta es correcta"],
+    ans: 1
+  },
+  {
+    q: "17.- ¿Qué aportación NO hace el franquiciado en una franquicia?",
+    opts: ["Local","Royaltis","Canon","La publicidad"],
+    ans: 3
+  },
+  {
+    q: "18.- ¿Qué aportación NO hace el franquiciador en una franquicia?",
+    opts: ["La contratación de personal","La idea de negocio","La publicidad","La negociación con los proveedores"],
+    ans: 0
+  },
+  {
+    q: "19.- ¿Cuál de los siguientes costes es variable?",
+    opts: ["Gasto en publicidad y promoción","Servicios profesionales","Gastos en materias primas","Gastos en intereses financieros"],
+    ans: 2
+  },
+  {
+    q: "20.- ¿Cuál de los siguientes costes es fijo?",
+    opts: ["Gasto en publicidad y promociones","Materias primas","Mantenimiento y reparación de maquinaria","Transporte al punto de venta"],
+    ans: 0
+  },
+  {
+    q: "21.- ¿Cómo se denomina el punto en el que los ingresos de la empresa igualan a los costes?",
+    opts: ["Punto muerto","Precio técnico","Umbral de pérdida","Punto rentable"],
+    ans: 0
+  },
+  {
+    q: "22.- Si una empresa no produce nada:",
+    opts: ["Tiene unos beneficios igual a 0","Tiene unas pérdidas iguales a sus costes fijos","Tiene pérdidas iguales a sus costes variables","Tiene beneficios iguales a sus ingresos totales"],
+    ans: 1
+  },
+  {
+    q: "23.- Una empresa que produce camisetas tiene unos costes fijos de 1.000 euros y unos costes variables de 10€ por unidad. Si produce 100 camisetas, sus costes totales serán:",
+    opts: ["1.000 €","2.000 €","3.000 €","1.500 €"],
+    ans: 1
+  },
+  {
+    q: "24.- La pérdida de valor sistemático que sufre un inmovilizado por su incorporación al proceso productivo es:",
+    opts: ["Amortización","Provisiones","Reservas","Remanente"],
+    ans: 0
+  },
+  {
+    q: "25.- Las remuneraciones pendientes de pago a los empleados formarán parte de:",
+    opts: ["El activo no corriente","El activo corriente","El pasivo corriente","El pasivo no corriente"],
+    ans: 2
+  },
+  {
+    q: "26.- La rentabilidad financiera estudia:",
+    opts: ["La capacidad para generar beneficios por parte de los recursos ajenos","La capacidad para generar beneficios por parte de los recursos propios","La capacidad para generar beneficios por parte del exigible","La capacidad para generar beneficios por parte del activo"],
+    ans: 1
+  },
+  {
+    q: "27.- La rentabilidad económica estudia:",
+    opts: ["La capacidad para generar beneficios por parte de los recursos ajenos","La capacidad para generar beneficios por parte de los recursos propios","La capacidad para generar beneficios por parte del exigible","La capacidad para generar beneficios por parte del activo"],
+    ans: 3
+  },
+  {
+    q: "28.- ¿Cuál de los siguientes elementos NO forma parte del pasivo?",
+    opts: ["Hacienda pública acreedora","Proveedores de inmovilizado a largo plazo","Anticipos a trabajadores","Remuneraciones pendientes de pago a trabajadores"],
+    ans: 2
+  },
+  {
+    q: "29.- El fondo de maniobra se calcula como:",
+    opts: ["El Activo no corriente menos el Pasivo no corriente más el Patrimonio neto","El Pasivo no corriente menos el Activo no corriente más el Patrimonio neto","El Patrimonio Neto más el Pasivo no corriente menos el Activo no corriente","Ninguna es correcta"],
+    ans: 2
+  },
+  {
+    q: "30.- El conjunto de bienes, derechos y obligaciones que pertenecen a una persona física o jurídica se denomina:",
+    opts: ["Patrimonio","Activo","Neto","Pasivo"],
+    ans: 0
+  },
+  {
+    q: "31.- Una concesión administrativa es:",
+    opts: ["Pasivo corriente","Activo corriente","Activo no corriente","Patrimonio Neto"],
+    ans: 2
+  },
+  {
+    q: "32.- Si una empresa recurre a emitir un empréstito:",
+    opts: ["Aumentará su pasivo no corriente","Aumentará su Patrimonio Neto","Aumentará su activo corriente","Disminuye el fondo de maniobra"],
+    ans: 0
+  },
+  {
+    q: "103.- ¿Cuál de los siguientes costes es variable?",
+    opts: ["Gasto en publicidad y promoción","Servicios profesionales","Gastos en materias primas","Gastos en intereses financieros"],
+    ans: 2
+  },
+  {
+    q: "104.- ¿Cuál de los siguientes costes es fijo?",
+    opts: ["Gasto en publicidad y promociones","Materias primas","Mantenimiento y reparación de maquinaria","Transporte al punto de venta"],
+    ans: 0
+  },
+  {
+    q: "106.- ¿Cómo se denomina la interrupción en el proceso de producción de una empresa debida a la falta de materias primas para poder producir nuestro producto?",
+    opts: ["Rotura del stock","Interrupción de stock","Stock de seguridad","Ninguna es correcta"],
+    ans: 0
+  },
+  {
+    q: "107.- ¿Cómo se denomina el punto en el que los ingresos de la empresa igualan a los costes?",
+    opts: ["Punto muerto","Precio técnico","Umbral de pérdida","Punto rentable"],
+    ans: 0
+  },
+  {
+    q: "108.- Si una empresa no produce nada:",
+    opts: ["Tiene unos beneficios igual a 0","Tiene unas pérdidas iguales a sus costes fijos","Tiene pérdidas iguales a sus costes variables","Tiene beneficios iguales a sus ingresos totales"],
+    ans: 1
+  },
+  {
+    q: "109.- Una empresa que produce camisetas tiene unos costes fijos de 1.000 euros y unos costes variables de 10€ por unidad. Si produce 100 camisetas, sus costes totales serán:",
+    opts: ["1.000€","2.000€","3.000€","1.500€"],
+    ans: 1
+  },
+  {
+    q: "110.- Identifica entre los siguientes costes, cuál se considera un coste variable:",
+    opts: ["Servicios profesionales independientes","Material de oficina","Gastos en publicidad","Comisiones bancarias por cobro TPV"],
+    ans: 3
+  },
+  {
+    q: "111.- El coste se produce cuando:",
+    opts: ["Se adquieren los factores de producción","Se consumen en la producción los factores comprados","Se pagan los factores de producción adquiridos","Se venden los productos producidos"],
+    ans: 1
+  },
+  {
+    q: "112.- ¿Cómo se denomina a los costes que son independientes del nivel de producción?",
+    opts: ["Costes fijos","Costes variables","Costes totales","Costes marginales"],
+    ans: 0
+  },
+  {
+    q: "113.- El stock de seguridad es:",
+    opts: ["Es el nivel máximo de stock que permite el tamaño del almacén para que no haya ningún peligro","La cantidad de existencias en el almacén destinadas a poder hacer frente a pedidos imprevistos o retrasos del proveedor","Es el nivel de stock en el cual hay que solicitar un pedido al proveedor","Es el número de unidades consumidas al día por los días que tarde el proveedor en servir el pedido"],
+    ans: 1
+  },
+  {
+    q: "114.- El punto de pedido:",
+    opts: ["Es el nivel máximo de stock que permite el tamaño del almacén para que no haya ningún peligro","Cantidad existente en el almacén destinada a poder hacer frente a pedidos imprevistos o retrasos del proveedor","Es el nivel de stock en el cual hay que solicitar un pedido al proveedor","Es el número de unidades consumidas al día por los días que se puede retrasar el proveedor"],
+    ans: 2
+  },
+  {
+    q: "115.- El volumen óptimo de pedido es:",
+    opts: ["La cantidad de productos que debemos solicitar para que se genere el mínimo coste de aprovisionamiento","Es el nivel máximo de stock que permite el tamaño del almacén para que no haya ningún peligro","Es el nivel de stock en el cual hay que solicitar un pedido al proveedor","Todas son verdaderas"],
+    ans: 0
+  },
+  {
+    q: "116.- Si una empresa tiene el umbral de rentabilidad en 3.000 unidades, y vende 9.000 unidades al año ¿en qué momento alcanzará el umbral de rentabilidad?",
+    opts: ["A los 12 meses","A los 3 meses","A los 4 meses","A los 6 meses"],
+    ans: 2
+  },
+  {
+    q: "132.- El destino o aplicación de los medios de financiación de que dispone la empresa se reflejan en:",
+    opts: ["El activo","El pasivo corriente","El pasivo no corriente","El patrimonio neto"],
+    ans: 0
+  },
+  {
+    q: "133.- La financiación ajena a corto plazo se refleja en el balance en el:",
+    opts: ["Activo no corriente","Pasivo no corriente","Pasivo corriente","Patrimonio Neto"],
+    ans: 2
+  },
+  {
+    q: "134.- Las amortizaciones en el balance están en:",
+    opts: ["El activo no corriente en negativo","El activo no corriente en positivo","En el patrimonio neto","En el pasivo no corriente"],
+    ans: 0
+  },
+  {
+    q: "135.- Si el fondo de maniobra es positivo implica que:",
+    opts: ["La empresa puede tener problemas para atender sus pagos a largo plazo","La empresa puede tener problemas para atender sus pagos a corto plazo","La empresa no tiene problemas en atender sus deudas a corto plazo","La empresa está en peligro de quiebra"],
+    ans: 2
+  },
+  {
+    q: "136.- ¿Cuál de los siguientes elementos no forma parte del pasivo?",
+    opts: ["Hacienda pública acreedora","Proveedores de inmovilizado a largo plazo","Anticipos a trabajadores","Remuneraciones pendientes de pago a trabajadores"],
+    ans: 2
+  },
+  {
+    q: "137.- ¿Cuál de los siguientes elementos no forma parte del pasivo?",
+    opts: ["Hacienda pública acreedora","Proveedores de inmovilizado a largo plazo","Anticipos a trabajadores","Remuneraciones pendientes de pago a trabajadores"],
+    ans: 2
+  },
+  {
+    q: "138.- El conjunto de bienes, derechos y obligaciones que pertenecen a una persona física o jurídica, se denomina:",
+    opts: ["Patrimonio","Activo","Neto","Pasivo"],
+    ans: 0
+  },
+  {
+    q: "139.- La Contabilidad analítica o interna estudia:",
+    opts: ["Los procesos de fabricación con el objetivo de determinar los costes","Investiga la correcta aplicación de las normas contables","Atiende a la especificidad de determinadas operaciones que solo se producen en las sociedades: constitución, ampliaciones de capital y fusiones","Recoge todas las operaciones que la empresa realiza con el exterior"],
+    ans: 0
+  },
+  {
+    q: "140.- La Auditoría estudia:",
+    opts: ["Los procesos de fabricación con el objetivo de determinar los costes","Investiga la correcta aplicación de las normas contables","Atiende a la especificidad de determinadas operaciones que solo se producen en las sociedades: constitución, ampliaciones de capital y fusiones","Recoge todas las operaciones que la empresa realiza con el exterior"],
+    ans: 1
+  },
+  {
+    q: "141.- Las Existencias, el dinero de la caja, y el dinero que deben los clientes:",
+    opts: ["Forman parte del Activo No Corriente de la empresa","Forman parte del Pasivo Corriente de la empresa","Están en el Pasivo No Corriente de la empresa","Forman parte del Activo Corriente"],
+    ans: 3
+  },
+  {
+    q: "142.- Una concesión administrativa contablemente es:",
+    opts: ["Un inmovilizado inmaterial","Un activo ficticio","Un inmovilizado financiero","Parte del Patrimonio neto"],
+    ans: 0
+  },
+  {
+    q: "144.- La financiación procedente de las Reservas:",
+    opts: ["Una fuente de financiación propia e interna","Una fuente de financiación propia y externa","Una fuente de financiación ajena y externa a largo plazo","Una fuente de financiación ajena y externa a corto plazo"],
+    ans: 0
+  },
+  {
+    q: "146.- La rentabilidad financiera estudia:",
+    opts: ["La capacidad para generar beneficios por parte de los recursos ajenos","La capacidad para generar beneficios por parte de los recursos propios","La capacidad para generar beneficios por parte del exigible","La capacidad para generar beneficios por parte del activo"],
+    ans: 1
+  },
+  {
+    q: "147.- Si el activo de una empresa es igual al neto patrimonial:",
+    opts: ["La empresa se encuentra en una situación de máxima inestabilidad","La empresa se encuentra en una situación de máxima estabilidad","El fondo de maniobra será negativo","La empresa tendrá dificultades para atender sus pagos"],
+    ans: 1
+  },
+  {
+    q: "148.- Son usuarios internos de la información contable:",
+    opts: ["Los clientes y proveedores","La hacienda pública y la seguridad social","Los accionistas y trabajadores de la empresa","Todos ellos son usuarios internos"],
+    ans: 2
+  },
+  {
+    q: "149.- ¿Cuál de los siguientes elementos no forma parte del pasivo?",
+    opts: ["Hacienda pública acreedora","Proveedores de inmovilizado a largo plazo","Anticipos a trabajadores","Remuneraciones pendientes de pago a trabajadores"],
+    ans: 2
+  },
+  {
+    q: "150.- El fondo de maniobra se calcula como:",
+    opts: ["El Activo no corriente menos el Pasivo no corriente más el Patrimonio neto","El Pasivo no corriente menos el Activo no corriente más el Patrimonio neto","El Patrimonio Neto más el Pasivo no corriente menos el Activo no corriente","Ninguna es correcta"],
+    ans: 2
+  },
+  {
+    q: "151.- El conjunto de bienes, derechos y obligaciones que pertenecen a una persona física o jurídica, se denomina:",
+    opts: ["Patrimonio","Activo","Neto","Pasivo"],
+    ans: 0
+  },
+  {
+    q: "152.- La masa patrimonial se define como:",
+    opts: ["La agrupación de elementos patrimoniales con características comunes","Instrumento de representación y control","Todos aquellos elementos que posee una empresa","El conjunto de elementos situados en el mismo lado del balance"],
+    ans: 0
+  },
+  {
+    q: "153.- Si una empresa recurre a emitir un empréstito (Bonos y obligaciones):",
+    opts: ["Aumentará su pasivo no corriente","Aumentará su financiación propia","Aumentará su activo corriente","Disminuye el fondo de maniobra"],
+    ans: 0
+  },
+  {
+    q: "18.- La distribución de los productos se realiza:",
+    opts: ["En la dirección de producción","En la dirección de Recursos Humanos","En la Dirección Financiera","En la Dirección de Marketing"],
+    ans: 3
+  },
+  {
+    q: "53.- La iluminación, el perfume o la música son estrategias de:",
+    opts: ["Publicidad","Promoción de ventas","Merchandising","Relaciones públicas"],
+    ans: 2
+  },
+  {
+    q: "54.- Si consideras la marca de ropa vaquera LEVI'S, ¿qué tipo de distribución realiza?",
+    opts: ["Intensiva","Selectiva","Exclusiva","Ninguna respuesta es correcta"],
+    ans: 1
+  },
+  {
+    q: "68.- El marketing estratégico tiene entre sus actividades principales:",
+    opts: ["Estrategia de posicionamiento","El diseño, la dimensión y forma del producto","Los servicios incluidos en el producto","Las relaciones públicas"],
+    ans: 0
+  },
+  {
+    q: "69.- El marketing operativo tiene entre sus actividades principales:",
+    opts: ["La distribución de los productos","La matriz de posicionamiento","El estudio de mercado","La segmentación"],
+    ans: 0
+  },
+  {
+    q: "70.- La estrategia de precio desnatado:",
+    opts: ["Entra en el mercado con precios bajos para captar clientes","Permite a los clientes asociar el producto a una calidad","Discrimina precios para colectivos distintos","Permite sacar al mercado las tecnologías más caras en su inicio para luego ir rebajando su precio"],
+    ans: 3
+  },
+  {
+    q: "71.- El Merchandising tiene por objeto:",
+    opts: ["Destacar el producto en el punto de venta","Mejorar la opinión pública","Fidelización","Elección del medio según el cliente"],
+    ans: 0
+  },
+  {
+    q: "72.- La marca blanca es:",
+    opts: ["La marca principal con que cuenta la empresa en su producto estrella","La marca que tiene los segundos productos de la empresa","Cuando la empresa utiliza la misma marca para todos sus productos","La marca propia que utilizan las grandes cadenas de distribución de algunos productos elaborados por otros fabricantes"],
+    ans: 3
+  },
+  {
+    q: "73.- No es una técnica para fijar el precio de venta:",
+    opts: ["Precio basado en la competencia","Precio basado en la percepción del consumidor","Precio basado en el coste más un margen","Liderazgo en costes"],
+    ans: 3
+  },
+  {
+    q: "74.- La matriz de posicionamiento es una herramienta del marketing estratégico que permite:",
+    opts: ["Saber en qué situación se encuentra nuestra empresa respecto a la competencia en la mente de los consumidores con respecto a las variables de precio y calidad","Seleccionar el mercado objetivo","Determinar las estrategias comerciales a corto plazo","Diseñar las estrategias comerciales"],
+    ans: 0
+  },
+  {
+    q: "75.- La estrategia adecuada para un producto estrella según la matriz BCG se corresponde con la estrategia de un producto en fase de:",
+    opts: ["Crecimiento","Introducción","Madurez","Declive"],
+    ans: 0
+  },
+  {
+    q: "76.- El marketing que hace referencia al conjunto de actuaciones de la Administración en cuanto a su función como prestadora de servicios es:",
+    opts: ["El Marketing Social","El Marketing electoral o político","El Marketing Público","El Marketing de instituciones no lucrativas"],
+    ans: 2
+  },
+  {
+    q: "77.- Con respecto a los atributos de un producto, ¿qué afirmación NO es cierta?",
+    opts: ["Son atributos del producto: el diseño, la marca, los servicios y la calidad","Son atributos del producto: los componentes físicos, químicos y técnicos","Son atributos del producto: el precio, el packaging, la calidad","Son atributos del producto: la publicidad, el diseño, los materiales"],
+    ans: 3
+  },
+  {
+    q: "78.- Un producto formal será aquel que:",
+    opts: ["Cubre la necesidad básica del consumidor","Contiene ventajas adicionales: servicio postventa, garantía, financiación","Se diferencia por sus características, atributos y marca","Todas las respuestas son correctas"],
+    ans: 2
+  },
+  {
+    q: "79.- La estrategia de precio descremado:",
+    opts: ["Saca el producto a un precio bajo para captar clientes","Saca un producto a precio alto y luego lo disminuye","Discrimina precios para colectivos distintos","Permite sacar al mercado las tecnologías más caras en su inicio para luego ir rebajando su precio"],
+    ans: 3
+  },
+  {
+    q: "80.- Si consideras la marca de ropa vaquera LEVI'S, ¿qué tipo de distribución realiza?",
+    opts: ["Intensiva","Selectiva","Exclusiva","Ninguna respuesta es correcta"],
+    ans: 1
+  },
+  {
+    q: "81.- ¿Qué aportación NO hace el franquiciado en una franquicia?",
+    opts: ["Local","Royaltis","Canon","La publicidad"],
+    ans: 3
+  },
+  {
+    q: "82.- ¿Qué aportación NO hace el franquiciador en una franquicia?",
+    opts: ["La contratación de personal","La idea de negocio","La publicidad","La negociación con los proveedores"],
+    ans: 0
+  },
+  {
+    q: "83.- La fidelización es una estrategia de:",
+    opts: ["Producto","Precio","Distribución","Promoción"],
+    ans: 0
+  },
+  {
+    q: "84.- Está vinculado a la visión a largo plazo de la empresa, a su planificación comercial, objetivos y estrategias. Parte del análisis de la situación de la empresa y del mercado, para identificar mercados en los que actuar, definir los objetivos comerciales y las estrategias para aprovechar las oportunidades detectadas, así como los puntos fuertes de la organización:",
+    opts: ["Marketing operativo","Marketing estratégico","Marketing relacional","Warketing"],
+    ans: 1
+  },
+  {
+    q: "85.- Disciplina de gran potencialidad que aporta información para la toma de decisiones de negocio apoyadas en la variable espacial/localización:",
+    opts: ["Geomarketing","Warketing","Marketing relacional","Marketing operativo"],
+    ans: 0
+  },
+  {
+    q: "86.- Los elementos del Marketing Mix son:",
+    opts: ["Producto, precio, ventas, distribución","Producto, precio, distribución y promoción","Producción, precio, distribución y comunicación","Precio, distribución, comercialización y promoción"],
+    ans: 1
+  },
+  {
+    q: "87.- El posicionamiento SEO y SEM es una estrategia de:",
+    opts: ["Venta directa","Merchandising","Fidelización","Publicidad"],
+    ans: 3
+  },
+  {
+    q: "88.- El producto vaca lechera se corresponde con un producto en fase de:",
+    opts: ["Introducción","Crecimiento","Madurez","Declive"],
+    ans: 2
+  },
+  {
+    q: "90.- ¿En qué fase del ciclo de vida del producto están actualmente los coches eléctricos?",
+    opts: ["Introducción","Crecimiento","Madurez","Declive"],
+    ans: 1
+  },
+  {
+    q: "91.- Si consideras la marca de pan FERRARI, ¿qué tipo de distribución realiza?",
+    opts: ["Intensiva","Selectiva","Exclusiva"],
+    ans: 0
+  },
+  {
+    q: "92.- ¿Qué aportación NO hace el franquiciado en una franquicia?",
+    opts: ["Local","Royaltis","Canon","La publicidad"],
+    ans: 3
+  },
+  {
+    q: "93.- ¿Qué aportación NO hace el franquiciador en una franquicia?",
+    opts: ["Local","La idea de negocio","La publicidad","La negociación con los proveedores"],
+    ans: 0
+  },
+  {
+    q: "94.- La fidelización es una estrategia de:",
+    opts: ["Producto","Precio","Distribución","Promoción"],
+    ans: 0
+  },
+  {
+    q: "96.- ¿Qué elemento NO es un atributo del producto?",
+    opts: ["La marca","Los servicios","La calidad","Las promociones"],
+    ans: 3
+  },
+  {
+    q: "97.- Podríamos considerar que las Apps son con respecto a los smartphones:",
+    opts: ["Productos sustitutivos","Productos complementarios","Productos independientes","Ninguna respuesta es cierta"],
+    ans: 1
+  },
+  {
+    q: "98.- Las demostraciones de productos son una estrategia de:",
+    opts: ["Producto","Precio","Distribución","Promoción"],
+    ans: 3
+  },
+  {
+    q: "99.- El posicionamiento SEO y SEM son estrategias de:",
+    opts: ["Publicidad","Promoción de ventas","Fidelización","Relaciones públicas"],
+    ans: 0
+  },
+  {
+    q: "100.- El lanzamiento de un producto estará en fase de:",
+    opts: ["Crecimiento","Introducción","Madurez","Declive"],
+    ans: 1
+  },
+  {
+    q: "101.- Cambiar de envases o embalajes para hacer más atractivo un producto será una estrategia de:",
+    opts: ["Diferenciación","De marca","De alargamiento de vida del producto","Ninguna es correcta"],
+    ans: 2
+  },
+  {
+    q: "102.- A la hora de fijar los precios se deben tener en cuenta:",
+    opts: ["La competencia","El ciclo de vida de los productos","Los consumidores","Todas las respuestas son correctas"],
+    ans: 3
+  },
+  {
+    q: "105.- La fidelización es una estrategia de:",
+    opts: ["Producto","Precio","Distribución","Promoción"],
+    ans: 0
+  }
+];
+
+const LETTERS = ['A','B','C','D'];
+const half = Math.ceil(ALL_QUESTIONS.length / 2);
+const TEST_1 = ALL_QUESTIONS.slice(0, half);
+const TEST_2 = ALL_QUESTIONS.slice(half);
+
+let questions = [];
+let cur = 0, ok = 0, ko = 0, chosen = null;
+let mode = null; // 'study' or 'exam'
+let selectedTest = null; // 1 or 2
+let examAnswers = [];
+
+// Show question counts on buttons
+document.getElementById('test1-count').textContent = `${TEST_1.length} preguntas`;
+document.getElementById('test2-count').textContent = `${TEST_2.length} preguntas`;
+
+function selectTest(t) {
+  selectedTest = t;
+  document.getElementById('test-btn-1').classList.toggle('active', t === 1);
+  document.getElementById('test-btn-2').classList.toggle('active', t === 2);
+  checkReady();
+}
+
+function selectMode(m) {
+  mode = m;
+  document.getElementById('mode-study').classList.toggle('active', m === 'study');
+  document.getElementById('mode-exam').classList.toggle('active', m === 'exam');
+  checkReady();
+}
+
+function checkReady() {
+  document.getElementById('btn-start').disabled = !(selectedTest && mode);
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function startQuiz() {
+  const pool = selectedTest === 1 ? TEST_1 : TEST_2;
+  const doShuffle = document.getElementById('shuffle-toggle').checked;
+  questions = doShuffle ? shuffle(pool) : [...pool];
+  cur = 0; ok = 0; ko = 0;
+  examAnswers = new Array(questions.length).fill(null);
+  updateScorePills();
+
+  document.getElementById('welcome-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('score-pill').style.display = 'flex';
+  document.getElementById('progress-track').style.display = 'block';
+  loadQ();
+}
+
+function loadQ() {
+  const q = questions[cur];
+  const total = questions.length;
+  document.getElementById('q-badge').textContent = `P ${cur+1}`;
+  document.getElementById('q-of').textContent = `de ${total}`;
+  document.getElementById('prog').style.width = `${(cur/total)*100}%`;
+  document.getElementById('q-text').textContent = q.q;
+
+  const container = document.getElementById('options');
+  container.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    if (mode === 'exam' && examAnswers[cur] === i) {
+      btn.classList.add('selected');
+    }
+    btn.innerHTML = `<span class="opt-letter">${LETTERS[i]}</span><span class="opt-text">${opt}</span>`;
+    btn.onclick = () => select(i);
+    container.appendChild(btn);
+  });
+
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('feedback').textContent = '';
+
+  // Show/hide back button
+  document.getElementById('btn-prev').style.display = cur > 0 ? 'block' : 'none';
+
+  if (mode === 'study') {
+    document.getElementById('btn-check').disabled = true;
+    document.getElementById('btn-check').style.display = 'block';
+    document.getElementById('btn-next').style.display = 'none';
+    document.getElementById('btn-submit').style.display = 'none';
+  } else {
+    document.getElementById('btn-check').style.display = 'none';
+    document.getElementById('btn-next').style.display = cur < questions.length - 1 ? 'block' : 'none';
+    document.getElementById('btn-submit').style.display = cur === questions.length - 1 ? 'block' : 'none';
+  }
+  chosen = mode === 'exam' ? examAnswers[cur] : null;
+}
+
+function select(i) {
+  chosen = i;
+  document.querySelectorAll('.opt').forEach((b,idx) => {
+    b.classList.toggle('selected', idx===i);
+  });
+  if (mode === 'study') {
+    document.getElementById('btn-check').disabled = false;
+  } else {
+    examAnswers[cur] = i;
+  }
+}
+
+function checkAnswer() {
+  if (chosen === null) return;
+  const q = questions[cur];
+  const btns = document.querySelectorAll('.opt');
+  btns.forEach(b => b.disabled = true);
+
+  const fb = document.getElementById('feedback');
+  if (chosen === q.ans) {
+    btns[chosen].classList.remove('selected');
+    btns[chosen].classList.add('correct');
+    fb.className = 'feedback show ok';
+    fb.textContent = '✓ ¡Correcto!';
+    ok++;
+  } else {
+    btns[chosen].classList.remove('selected');
+    btns[chosen].classList.add('wrong');
+    btns[q.ans].classList.add('correct');
+    fb.className = 'feedback show ko';
+    fb.textContent = `✗ Incorrecto. La respuesta correcta es: ${LETTERS[q.ans]}) ${q.opts[q.ans]}`;
+    ko++;
+  }
+  updateScorePills();
+  document.getElementById('btn-check').style.display = 'none';
+  document.getElementById('btn-next').style.display = 'block';
+}
+
+function prevQ() {
+  if (cur > 0) {
+    cur--;
+    loadQ();
+  }
+}
+
+function nextQ() {
+  cur++;
+  if (mode === 'study' && cur >= questions.length) {
+    showResult();
+  } else if (mode === 'exam') {
+    if (cur >= questions.length) {
+      cur = questions.length - 1;
+    }
+    loadQ();
+  } else {
+    loadQ();
+  }
+}
+
+function submitExam() {
+  ok = 0; ko = 0;
+  questions.forEach((q, i) => {
+    if (examAnswers[i] === q.ans) ok++;
+    else if (examAnswers[i] !== null) ko++;
+  });
+  updateScorePills();
+  showResult();
+}
+
+function updateScorePills() {
+  document.getElementById('ok-count').textContent = `✓ ${ok}`;
+  document.getElementById('err-count').textContent = `✗ ${ko}`;
+}
+
+function showResult() {
+  document.getElementById('quiz-screen').style.display='none';
+  document.getElementById('result-screen').style.display='block';
+  document.getElementById('prog').style.width = '100%';
+  const pct = Math.round((ok/questions.length)*100);
+  document.getElementById('res-pct').textContent = pct + '%';
+  document.getElementById('res-ok').textContent = ok;
+  document.getElementById('res-ko').textContent = ko;
+  document.getElementById('res-total').textContent = questions.length;
+  const msgs = [
+    [90,'🏆','¡Sobresaliente! Dominas el temario perfectamente.'],
+    [70,'🎯','¡Muy bien! Repasa los conceptos fallados.'],
+    [50,'📖','Bien, pero conviene estudiar más algunos temas.'],
+    [0, '💪','Necesitas repasar el temario con más detalle.']
+  ];
+  const [,emoji,sub] = msgs.find(([min])=>pct>=min);
+  document.getElementById('res-emoji').textContent = emoji;
+  document.getElementById('res-sub').textContent = sub;
+}
+
+function unlock() {
+  const input = document.getElementById('lock-input');
+  const val = input.value.trim().toLowerCase();
+  if (val === 'alba es la mejor') {
+    document.getElementById('password-screen').style.display = 'none';
+    document.getElementById('welcome-screen').style.display = 'block';
+  } else {
+    const err = document.getElementById('lock-error');
+    const msgs = [
+      '❌ Nope... ¿seguro que conoces a Alba?',
+      '🙄 Venga va, que no es tan difícil...',
+      '😤 Incorrecto. Piensa en algo bonito sobre Alba.',
+      '🤨 ¿En serio? Inténtalo otra vez...',
+      '💀 Ni de broma. Reflexiona.'
+    ];
+    err.textContent = msgs[Math.floor(Math.random() * msgs.length)];
+    input.classList.add('shake');
+    setTimeout(() => input.classList.remove('shake'), 400);
+  }
+}
+
+function restart() {
+  document.getElementById('result-screen').style.display='none';
+  document.getElementById('quiz-screen').style.display='none';
+  document.getElementById('welcome-screen').style.display='block';
+  document.getElementById('score-pill').style.display='none';
+  document.getElementById('progress-track').style.display='none';
+  document.getElementById('prog').style.width = '0%';
+  // Reset selections
+  selectedTest = null; mode = null;
+  document.getElementById('test-btn-1').classList.remove('active');
+  document.getElementById('test-btn-2').classList.remove('active');
+  document.getElementById('mode-study').classList.remove('active');
+  document.getElementById('mode-exam').classList.remove('active');
+  document.getElementById('btn-start').disabled = true;
+}
+</script>
+</body>
+</html>
