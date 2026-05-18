@@ -404,7 +404,8 @@
     text-align: left;
   }
   .test-select-bar {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 12px;
     margin-bottom: 24px;
   }
@@ -577,6 +578,14 @@
         <button class="test-btn" id="test-btn-2" onclick="selectTest(2)">
           📋 Test 2
           <span class="test-btn-count" id="test2-count"></span>
+        </button>
+        <button class="test-btn" id="test-btn-3" onclick="selectTest(3)">
+          📋 Test 3
+          <span class="test-btn-count" id="test3-count"></span>
+        </button>
+        <button class="test-btn" id="test-btn-4" onclick="selectTest(4)">
+          📋 Test 4
+          <span class="test-btn-count" id="test4-count"></span>
         </button>
       </div>
 
@@ -1151,24 +1160,27 @@ const ALL_QUESTIONS = [
 ];
 
 const LETTERS = ['A','B','C','D'];
-const half = Math.ceil(ALL_QUESTIONS.length / 2);
-const TEST_1 = ALL_QUESTIONS.slice(0, half);
-const TEST_2 = ALL_QUESTIONS.slice(half);
+const q4 = Math.ceil(ALL_QUESTIONS.length / 4);
+const TEST_1 = ALL_QUESTIONS.slice(0, q4);
+const TEST_2 = ALL_QUESTIONS.slice(q4, q4 * 2);
+const TEST_3 = ALL_QUESTIONS.slice(q4 * 2, q4 * 3);
+const TEST_4 = ALL_QUESTIONS.slice(q4 * 3);
 
 let questions = [];
 let cur = 0, ok = 0, ko = 0, chosen = null;
 let mode = null; // 'study' or 'exam'
-let selectedTest = null; // 1 or 2
+let selectedTest = null; // 1, 2, 3 or 4
 let examAnswers = [];
 
 // Show question counts on buttons
 document.getElementById('test1-count').textContent = `${TEST_1.length} preguntas`;
 document.getElementById('test2-count').textContent = `${TEST_2.length} preguntas`;
+document.getElementById('test3-count').textContent = `${TEST_3.length} preguntas`;
+document.getElementById('test4-count').textContent = `${TEST_4.length} preguntas`;
 
 function selectTest(t) {
   selectedTest = t;
-  document.getElementById('test-btn-1').classList.toggle('active', t === 1);
-  document.getElementById('test-btn-2').classList.toggle('active', t === 2);
+  [1,2,3,4].forEach(n => document.getElementById(`test-btn-${n}`).classList.toggle('active', t === n));
   checkReady();
 }
 
@@ -1193,7 +1205,8 @@ function shuffle(arr) {
 }
 
 function startQuiz() {
-  const pool = selectedTest === 1 ? TEST_1 : TEST_2;
+  const pools = [TEST_1, TEST_2, TEST_3, TEST_4];
+  const pool = pools[selectedTest - 1];
   const doShuffle = document.getElementById('shuffle-toggle').checked;
   questions = doShuffle ? shuffle(pool) : [...pool];
   cur = 0; ok = 0; ko = 0;
@@ -1372,8 +1385,7 @@ function restart() {
   document.getElementById('prog').style.width = '0%';
   // Reset selections
   selectedTest = null; mode = null;
-  document.getElementById('test-btn-1').classList.remove('active');
-  document.getElementById('test-btn-2').classList.remove('active');
+  [1,2,3,4].forEach(n => document.getElementById(`test-btn-${n}`).classList.remove('active'));
   document.getElementById('mode-study').classList.remove('active');
   document.getElementById('mode-exam').classList.remove('active');
   document.getElementById('btn-start').disabled = true;
