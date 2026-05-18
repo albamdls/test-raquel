@@ -528,6 +528,69 @@
   }
   .btn-unlock:hover { opacity: .85; }
 
+  /* ── REVIEW ── */
+  .review-title {
+    font-family: 'Sora', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 24px 0 14px;
+    text-align: left;
+    border-top: 1px solid var(--border);
+    padding-top: 22px;
+  }
+  .review-item {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 12px;
+    text-align: left;
+  }
+  .review-q {
+    font-family: 'Sora', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 10px;
+    line-height: 1.4;
+  }
+  .review-opt {
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    line-height: 1.4;
+  }
+  .review-letter {
+    font-family: 'Sora', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .review-wrong {
+    background: rgba(248,113,113,.1);
+    border: 1px solid rgba(239,68,68,.3);
+    color: var(--red);
+  }
+  .review-wrong .review-letter { background: var(--red); color: #fff; }
+  .review-correct {
+    background: rgba(34,211,160,.1);
+    border: 1px solid rgba(16,185,129,.3);
+    color: var(--green);
+  }
+  .review-correct .review-letter { background: var(--green); color: #fff; }
+
   @media (max-width: 480px) {
     .card { padding: 22px 18px; }
     .q-text { font-size: 15px; }
@@ -640,6 +703,7 @@
         <div class="stat-box"><div class="num" id="res-total" style="color:var(--accent2)">32</div><div class="lbl">Total</div></div>
       </div>
       <button class="btn-restart" onclick="restart()">🔄 Volver a empezar</button>
+      <div id="review-container"></div>
     </div>
   </div>
 
@@ -1171,6 +1235,7 @@ let cur = 0, ok = 0, ko = 0, chosen = null;
 let mode = null; // 'study' or 'exam'
 let selectedTest = null; // 1, 2, 3 or 4
 let examAnswers = [];
+let wrongAnswers = []; // {q, chosen, correct}
 
 // Show question counts on buttons
 document.getElementById('test1-count').textContent = `${TEST_1.length} preguntas`;
@@ -1211,6 +1276,7 @@ function startQuiz() {
   questions = doShuffle ? shuffle(pool) : [...pool];
   cur = 0; ok = 0; ko = 0;
   examAnswers = new Array(questions.length).fill(null);
+  wrongAnswers = [];
   updateScorePills();
 
   document.getElementById('welcome-screen').style.display = 'none';
@@ -1293,6 +1359,7 @@ function checkAnswer() {
     fb.className = 'feedback show ko';
     fb.textContent = `✗ Incorrecto. La respuesta correcta es: ${LETTERS[q.ans]}) ${q.opts[q.ans]}`;
     ko++;
+    wrongAnswers.push({q: q, chosen: chosen, correct: q.ans});
   }
   updateScorePills();
   document.getElementById('btn-check').style.display = 'none';
@@ -1322,9 +1389,13 @@ function nextQ() {
 
 function submitExam() {
   ok = 0; ko = 0;
+  wrongAnswers = [];
   questions.forEach((q, i) => {
     if (examAnswers[i] === q.ans) ok++;
-    else if (examAnswers[i] !== null) ko++;
+    else {
+      if (examAnswers[i] !== null) ko++;
+      wrongAnswers.push({q: q, chosen: examAnswers[i], correct: q.ans});
+    }
   });
   updateScorePills();
   showResult();
@@ -1353,6 +1424,24 @@ function showResult() {
   const [,emoji,sub] = msgs.find(([min])=>pct>=min);
   document.getElementById('res-emoji').textContent = emoji;
   document.getElementById('res-sub').textContent = sub;
+
+  const reviewContainer = document.getElementById('review-container');
+  reviewContainer.innerHTML = '';
+  if (wrongAnswers.length > 0) {
+    let html = `<div class="review-title">❌ Preguntas falladas (${wrongAnswers.length})</div>`;
+    wrongAnswers.forEach(({q, chosen, correct}) => {
+      html += `<div class="review-item">`;
+      html += `<div class="review-q">${q.q}</div>`;
+      if (chosen !== null) {
+        html += `<div class="review-opt review-wrong"><span class="review-letter">${LETTERS[chosen]}</span><span>Tu respuesta: ${q.opts[chosen]}</span></div>`;
+      } else {
+        html += `<div class="review-opt review-wrong"><span class="review-letter">—</span><span>Sin respuesta</span></div>`;
+      }
+      html += `<div class="review-opt review-correct"><span class="review-letter">${LETTERS[correct]}</span><span>Respuesta correcta: ${q.opts[correct]}</span></div>`;
+      html += `</div>`;
+    });
+    reviewContainer.innerHTML = html;
+  }
 }
 
 function unlock() {
